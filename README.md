@@ -477,4 +477,126 @@ The **highest risk is port 445 (SMB on Windows 7 SP1)**. EternalBlue lets an att
 3. **Privilege escalation:** SMB already gives SYSTEM; on Linux an attacker would look for local exploits or reused credentials.
 4. **Credential harvesting:** dump password hashes, configuration files and web application credentials.
 5. **Lateral movement:** reuse the credentials over SMB (139/445) and SSH (22) to reach other machines.
-6. **Persistence and impact:** create hidden
+6. **Persistence and impact:** create hidden accounts, install backdoors, steal data, or deploy ransomware.
+
+This is a possible path based only on what is exposed. It is not proof that the host was compromised.
+
+#### 5. Remediation
+
+- **Patch and upgrade:** replace vsftpd 2.3.4, OpenSSH 5.3p1 and Apache 2.2.8 with supported versions, and apply MS17-010 or migrate away from Windows 7.
+- **SMB:** disable SMBv1 and block ports 139 and 445 from untrusted networks.
+- **FTP:** replace it with SFTP or FTPS and disable anonymous access.
+- **SSH:** use key-based login, disable root login, limit access to trusted IP addresses and add brute-force protection such as fail2ban.
+- **Apache:** hide version banners, enable only the modules that are needed and consider a web application firewall.
+- **Network:** use a firewall that allows only needed ports, segment the network, monitor the logs and rescan after fixing.
+
+### Question 4 – OS fingerprinting with TTL
+
+TTL (Time To Live) is a field in the IP header. The sender sets it, and every router that forwards the packet lowers it by one. Different operating systems start from different default values, so a captured TTL can give a first guess about the sender. I rounded each value up to the nearest common default.
+
+| Initial TTL | Typical system |
+|---|---|
+| 64 | Linux / Unix-like (also macOS) |
+| 128 | Windows |
+| 255 | Network devices (for example Cisco routers and switches) |
+
+**Image 1 – TTL = 64**
+
+![TTL 64](screenshots/C13-ttl-64.png)
+
+*Figure C13 – `ping -c5 localhost` returns `ttl=64` on every reply.*
+
+**Answer:** The likely OS is **Linux / Unix**. The ping was sent to `localhost`, so it never passed through a router, which means 64 is the real starting value and has not been reduced.
+
+**Image 2 – TTL = 255**
+
+![TTL 255](screenshots/C14-ttl-255.png)
+
+*Figure C14 – Wireshark shows "Time to live: 255" in the IPv4 header of an ICMP packet from `10.1.4.100` to `10.1.4.4`.*
+
+**Answer:** The likely source is a **network device such as a Cisco router or switch**. 255 is the highest possible TTL, and the capture title mentions a FastEthernet interface, which supports the same conclusion.
+
+**Image 3 – TTL = 128**
+
+![TTL 128](screenshots/C15-ttl-128.png)
+
+*Figure C15 – Ping replies from `192.168.122.239` all show `ttl=128`.*
+
+**Answer:** The likely OS is **Windows**, since 128 is the usual Windows default.
+
+**Limits of this method:** TTL falls by one at every hop, so a value seen far from the sender is a little lower than the original and has to be rounded up. It can also be changed on purpose, so it is only a hint. A stronger check is active fingerprinting such as `nmap -O`.
+
+### Question 5 – Nessus and Ghostcat
+
+**Task:** import `Network_Scan.nessus` into Nessus and analyse the critical or high finding called "Ghostcat".
+
+I imported the file into Nessus Essentials with **My Scans → Import**. The scan is called *My Basic Network Scan*, it covers one host (`192.168.232.139`), and it holds 72 vulnerabilities.
+
+![Imported scan vulnerability list](screenshots/N01-nessus-vuln-list.png)
+
+*Figure N1 – The imported scan with its 72 vulnerabilities, sorted by severity.*
+
+I searched for "Tomcat" to narrow the list.
+
+![Tomcat results](screenshots/N02-nessus-tomcat-filter.png)
+
+*Figure N2 – Three Apache Tomcat results; the HIGH one (CVSS 9.8) is Ghostcat.*
+
+![Ghostcat finding page](screenshots/N03-ghostcat-finding.png)
+
+*Figure N3 – Plugin #134862, "Apache Tomcat AJP Connector Request Injection (Ghostcat)", severity High. The description says a remote, unauthenticated attacker can read web application files and, if file uploads are allowed, upload malicious JSP code and gain remote code execution.*
+
+![Ghostcat output and risk panel](screenshots/N04-ghostcat-output-risk.png)
+
+*Figure N4 – The output table shows `8009 / tcp / ajp13` on `192.168.232.139`; the right-hand panel shows the CVSS scores, the exploit flags and the CVE references.*
+
+I also read the same data directly from the exported file on Kali, and searched Exploit-DB for exploits.
+
+```bash
+grep -n "Ghostcat" Network_Scan.nessus | cut -c1-200 | head
+grep -A60 'pluginID="134862"' Network_Scan.nessus | grep -E 'port=|protocol=|svc_name|cvss|<cve>|exploit_available' | cut -c1-200
+searchsploit ghostcat
+```
+
+![Kali grep and searchsploit](screenshots/N05-kali-grep-searchsploit.png)
+
+*Figure N5 – The export confirms `port="8009"`, `protocol="tcp"`, `svc_name="ajp13"`, the CVSS scores, both CVEs and `exploit_available` = true. `searchsploit` lists two Ghostcat exploits.*
+
+**Answers**
+
+| # | Question | Answer | Evidence |
+|---|---|---|---|
+| 1 | Affected port number | **8009** | Figure N4 and N5 |
+| 2 | Affected protocol | **TCP**, service **AJP13** (Apache JServ Protocol) | Figure N4 and N5 |
+| 3 | CVSS score | **9.8 (CVSS v3.0 base score)**; the CVSS v2.0 base score is **7.5** | Figure N4 and N5 |
+| 4 | Related exploit | **Yes.** Nessus shows *Exploit Available: true* and *Exploited by Nessus: true*. `searchsploit` finds **Exploit-DB 48143** (Python, `multiple/webapps/48143.py`) and **49039** (Metasploit module, `multiple/webapps/49039.rb`) | Figure N4 and N5 |
+| 5 | CVE | **CVE-2020-1938** (Ghostcat). The export also lists **CVE-2020-1745** | Figure N4 and N5 |
+
+**Interpretation:**
+
+- **What it is:** Tomcat's AJP connector (port 8009) trusts requests that arrive on it. Ghostcat lets an attacker read files from the web application directory, such as `WEB-INF/web.xml`, which can contain configuration and secrets. If the site also accepts file uploads, the attacker can upload a JSP file and get remote code execution.
+- **Severity wording:** The CVSS v3 score of 9.8 falls in the "Critical" range of the CVSS scale, while Nessus labels this finding *High*. The scoring vector `AV:N/AC:L/PR:N/UI:N` explains the high number: it can be attacked over the network, with low complexity, no privileges and no user interaction. Nessus also shows a separate VPR (Vulnerability Priority Rating) of 9.6, which is Tenable's own measure and should not be confused with CVSS.
+- **What "exploit available" means:** A working exploit exists and Nessus used its own check to confirm the weakness. It does not mean that anyone actually attacked this host.
+- **Fix:** Upgrade Tomcat to 9.0.31, 8.5.51, 7.0.100 or later, and either turn off the AJP connector if it is not needed or require a secret and restrict access to it with a firewall.
+
+---
+
+## 5. Overall Findings and Conclusion
+
+| Part | Main finding |
+|---|---|
+| Lab A | Port 8000 was open in every scan. `-sV` named the real service (`SimpleHTTPServer 0.6`), `-sT` gave the same result but is easier to detect, and `scanme.nmap.org` exposes SSH (22) and HTTP (80) |
+| Lab B | Metasploit's TCP scanner and Nmap agreed that port 8000 is open, but the SYN scanner reported nothing, so the result needed a second tool to confirm |
+| Lab C Q1 | `SUCTF2023{ai_is_cool}`, hidden in the one ICMP packet (number 37) that had a different length |
+| Lab C Q2 | `SUCTF2023{EX MACHINA AVA}`, found through an anonymous FTP transfer that contained a link to a tic-tac-toe cipher |
+| Lab C Q3 | SMB on Windows 7 (EternalBlue) is the highest risk, followed by the vsftpd 2.3.4 backdoor |
+| Lab C Q4 | TTL 64 = Linux/Unix, 255 = network device, 128 = Windows, treated as a hint only |
+| Lab C Q5 | Ghostcat: port 8009/TCP (AJP13), CVSS v3 9.8, CVE-2020-1938, public exploits exist |
+
+**What I learned**
+
+1. **The scan type controls what you learn.** A basic scan only says whether a port is open. Version detection and aggressive scans show the real software, but they are slower and leave more traces in the target's logs.
+2. **Never trust a single tool.** The silent SYN scan in Metasploit would have been a false "closed" if I had not checked with `ss` and Nmap.
+3. **Hidden data often sits in normal-looking traffic.** Looking for what is different (here, one packet with a different length) found the flag faster than reading every packet.
+4. **Old and exposed services are the real problem.** Every weakness in this lab (FTP backdoor, old SSH and Apache, SMB on Windows 7, Tomcat's AJP port) comes from outdated or unnecessarily exposed software, and the fixes are the same: patch, close what is not needed, and encrypt and restrict what remains.
+5. **Scan only with permission.** All active scans were limited to my own VM and the practice host provided by the Nmap project.
