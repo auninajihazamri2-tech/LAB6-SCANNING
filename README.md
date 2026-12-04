@@ -22,7 +22,10 @@
    - [Question 3 – Interpreting an Nmap output](#question-3--interpreting-an-nmap-output)
    - [Question 4 – OS fingerprinting with TTL](#question-4--os-fingerprinting-with-ttl)
    - [Question 5 – Nessus and Ghostcat](#question-5--nessus-and-ghostcat)
-5. [Overall Findings and Conclusion](#5-overall-findings-and-conclusion)
+5. [Summary of Findings](#5-summary-of-findings)
+6. [General Conclusion](#6-general-conclusion)
+7. [Limitations](#7-limitations)
+8. [References](#8-references)
 
 ---
 
@@ -32,7 +35,7 @@ Scanning is the stage where an assessor stops guessing about a target and starts
 
 | Item | Value |
 |---|---|
-| Operating system | Kali Linux 2026.3 (VirtualBox VM) |
+| Operating system | Kali Linux 2026.3 (VirtualBox VM, NAT network) |
 | Network interfaces | `lo` = `127.0.0.1/8`, `eth0` = `10.0.2.15/24` |
 | Tools | Nmap 7.99, Metasploit Framework 6.5.3-dev, Wireshark, `tshark`, `strings`, `xxd`, `base64`, Nessus Essentials (app), dCode |
 | Local test service | Python `http.server` on TCP port `8000` |
@@ -53,7 +56,7 @@ First I refreshed the package list so the tools were up to date.
 sudo apt update
 ```
 
-![apt update on Kali](screenshots/labA-01-apt-update.jpeg)
+![apt update on Kali](images/labA-01-apt-update.jpeg)
 
 *Figure A1 – `sudo apt update` fetched 77.7 MB of package data and reported that 1285 packages can be upgraded.*
 
@@ -70,7 +73,7 @@ echo "<html><body><h1>Welcome to the Nmap Lab</h1></body></html>" > index.html
 python3 -m http.server 8000
 ```
 
-![Creating folders and starting the HTTP server](screenshots/labA-02-http-server.jpeg)
+![Creating folders and starting the HTTP server](images/labA-02-http-server.jpeg)
 
 *Figure A2 – Folders created and the server started: "Serving HTTP on 0.0.0.0 port 8000".*
 
@@ -87,11 +90,11 @@ nmap -v -p 8000 localhost
 nmap -sT -p 8000 localhost
 ```
 
-![nmap -p, -sV and -v](screenshots/labA-03-nmap-p-v-sv.jpeg)
+![nmap -p, -sV and -v](images/labA-03-nmap-p-v-sv.jpeg)
 
 *Figure A3 – The basic scan, the version scan (`-sV`) and the verbose scan (`-v`) on `localhost:8000`.*
 
-![nmap -v and -sT](screenshots/labA-04-nmap-v-st.jpeg)
+![nmap -v and -sT](images/labA-04-nmap-v-st.jpeg)
 
 *Figure A4 – The verbose scan and the TCP connect scan (`-sT`).*
 
@@ -104,7 +107,7 @@ nmap -sT -p 8000 localhost
 
 #### What the web server saw
 
-![HTTP server log during the scans](screenshots/labA-05-http-server-logs.jpeg)
+![HTTP server log during the scans](images/labA-05-http-server-logs.jpeg)
 
 *Figure A5 – The Python server terminal: `GET /`, several `404` errors, a `501` for `POST /sdk`, and a `ConnectionResetError`.*
 
@@ -129,7 +132,7 @@ I used `scanme.nmap.org` because its owners allow Nmap practice scans.
 nmap --top-ports 100 scanme.nmap.org
 ```
 
-![scanme top 100 ports](screenshots/labA-06a-scanme-top100.png)
+![scanme top 100 ports](images/labA-06a-scanme-top100.jpeg)
 
 *Figure A6 – The 100 most common ports on `scanme.nmap.org` (`45.33.32.156`), scanned in 16.11 seconds.*
 
@@ -147,7 +150,7 @@ To fix it I limited the retries and set a time limit for the host.
 nmap -p 1-1000 --max-retries 1 --host-timeout 3m scanme.nmap.org
 ```
 
-![The limited 1-1000 scan](screenshots/labA-06-scanme-1-1000.jpeg)
+![The limited 1-1000 scan](images/labA-06-scanme-1-1000.jpeg)
 
 *Figure A7 – Ports 1–1000 with `--max-retries 1 --host-timeout 3m`: finished in 11.84 seconds.*
 
@@ -159,7 +162,7 @@ Then I tried the aggressive option, which combines OS detection, version detecti
 nmap -A --max-retries 1 --host-timeout 4m scanme.nmap.org
 ```
 
-![nmap -A on scanme](screenshots/labA-07-scanme-A.jpeg)
+![nmap -A on scanme](images/labA-07-scanme-A.jpeg)
 
 *Figure A8 – Aggressive scan results for `scanme.nmap.org`.*
 
@@ -184,11 +187,11 @@ The scan finished in 32.89 seconds. It gives the most information, but it is als
 nmap --help
 ```
 
-![nmap --help part 1](screenshots/labA-08-nmap-help-1.jpeg)
+![nmap --help part 1](images/labA-08-nmap-help-1.jpeg)
 
 *Figure A9 – First part of the help output: target specification, host discovery, scan techniques, port specification and version detection.*
 
-![nmap --help part 2](screenshots/labA-09-nmap-help-2.jpeg)
+![nmap --help part 2](images/labA-09-nmap-help-2.jpeg)
 
 *Figure A10 – Second part: timing, firewall/IDS evasion options, output formats (`-oN`, `-oX`, `-oG`, `-oA`), miscellaneous options and examples.*
 
@@ -210,7 +213,7 @@ Port 8000 on my own VM was open in every scan, and the results only differed in 
 ip a
 ```
 
-![ip a output](screenshots/labB-01-ip-a.png)
+![ip a output](images/labB-01-ip-a.png)
 
 *Figure B1 – `eth0` has the address `10.0.2.15/24`; `lo` is `127.0.0.1/8`.*
 
@@ -223,11 +226,11 @@ sudo msfconsole
 search portscan
 ```
 
-![msfconsole loaded](screenshots/labB-02-msfconsole.png)
+![msfconsole loaded](images/labB-02-msfconsole.png)
 
 *Figure B2 – Metasploit Framework 6.5.3-dev loaded (2,684 exploits, 1,352 auxiliary modules). The "3Kom SuperHack II Logon" box is just one of Metasploit's random start-up banners.*
 
-![search portscan](screenshots/labB-03-search-portscan.png)
+![search portscan](images/labB-03-search-portscan.png)
 
 *Figure B3 – `search portscan` lists the scanner modules, including `auxiliary/scanner/portscan/syn` (TCP SYN Port Scanner, number 6) and `auxiliary/scanner/portscan/tcp` (TCP Port Scanner, number 5).*
 
@@ -244,7 +247,7 @@ show options
 run
 ```
 
-![SYN scanner options and run](screenshots/labB-04-syn-options-and-run.png)
+![SYN scanner options and run](images/labB-04-syn-options-and-run.png)
 
 *Figure B4 – Module options (`RHOSTS 10.0.2.15`, `PORTS 8000`, `THREADS 20`) and the result: "Scanned 1 of 1 hosts (100% complete)" with no open port printed.*
 
@@ -257,7 +260,7 @@ ss -ltnp | grep 8000
 nmap -p 8000 10.0.2.15
 ```
 
-![ss and nmap on 10.0.2.15](screenshots/labB-07-ss-and-nmap.png)
+![ss and nmap on 10.0.2.15](images/labB-07-ss-and-nmap.jpeg)
 
 *Figure B5 – `ss` shows `LISTEN 0 5 0.0.0.0:8000` with the process `python3`, and Nmap reports `8000/tcp open http-alt` on `10.0.2.15`.*
 
@@ -272,7 +275,7 @@ show options
 run
 ```
 
-![TCP scanner on 10.0.2.15](screenshots/labB-05-tcp-scan.png)
+![TCP scanner on 10.0.2.15](images/labB-05-tcp-scan.png)
 
 *Figure B6 – `[+] 10.0.2.15:8000 - TCP OPEN` followed by "Scanned 1 of 1 hosts (100% complete)".*
 
@@ -291,7 +294,7 @@ show options
 run
 ```
 
-![SYN scan on scanme.nmap.org](screenshots/labB-06-syn-scanme.png)
+![SYN scan on scanme.nmap.org](images/labB-06-syn-scanme.png)
 
 *Figure B7 – The SYN scanner reports `TCP OPEN 45.33.32.156:22` and `TCP OPEN 45.33.32.156:80`.*
 
@@ -317,7 +320,7 @@ cd ~/Downloads
 ls
 ```
 
-![Lab files in Downloads](screenshots/labC-01-downloads-ls.jpeg)
+![Lab files in Downloads](images/labC-01-downloads-ls.jpeg)
 
 *Figure C1 – `Network_Scan.nessus`, `packet1.pcap` and `packet2.pcap` are present.*
 
@@ -331,11 +334,11 @@ I opened the capture in Wireshark.
 wireshark packet1.pcap &
 ```
 
-![Launching Wireshark](screenshots/labC-03-packet1-launch.jpeg)
+![Launching Wireshark](images/labC-03-packet1-launch.jpeg)
 
 *Figure C2 – Wireshark started from the terminal. The `QDBusError` warning is harmless and does not affect the analysis.*
 
-![packet1 in Wireshark](screenshots/labC-02-packet1-wireshark.jpeg)
+![packet1 in Wireshark](images/labC-02-packet1-wireshark.jpeg)
 
 *Figure C3 – 41 packets, all ICMP echo requests and replies between `172.24.20.31` and `171.64.20.62`. Packet 1 is selected and its ICMP Data field is visible.*
 
@@ -345,11 +348,11 @@ wireshark packet1.pcap &
 tshark -r packet1.pcap -Y icmp -T fields -e frame.number -e frame.len -e data.data
 ```
 
-![tshark packets 1-22](screenshots/labC-04-packet1-tshark-1.jpeg)
+![tshark packets 1-22](images/labC-04-packet1-tshark-1.jpeg)
 
 *Figure C4 – Packets 1–22: all are 98 bytes with the same payload.*
 
-![tshark packets 22-41](screenshots/labC-05-packet1-tshark-2.jpeg)
+![tshark packets 22-41](images/labC-05-packet1-tshark-2.jpeg)
 
 *Figure C5 – Packet 37 is the odd one out: length 70 and a different payload, `55315644564559794d44497a6532467058326c7a58324e7662327839`.*
 
@@ -359,7 +362,7 @@ tshark -r packet1.pcap -Y icmp -T fields -e frame.number -e frame.len -e data.da
 strings -n 6 packet1.pcap
 ```
 
-![strings output](screenshots/labC-06-packet1-strings.jpeg)
+![strings output](images/labC-06-packet1-strings.jpeg)
 
 *Figure C6 – Between the repeated padding lines, one readable string appears: `U1VDVEYyMDIze2FpX2lzX2Nvb2x9`.*
 
@@ -370,7 +373,7 @@ echo "55315644564559794d44497a6532467058326c7a58324e7662327839" | xxd -r -p
 echo "U1VDVEYyMDIze2FpX2lzX2Nvb2x9" | base64 -d
 ```
 
-![Decoding the flag](screenshots/labC-07-packet1-decode.jpeg)
+![Decoding the flag](images/labC-07-packet1-decode.jpeg)
 
 *Figure C7 – The hex converts to the Base64 string, and the Base64 decodes to the flag. (The `x` in `Nvb2x9` looks like a `×` in the terminal font.)*
 
@@ -388,33 +391,33 @@ tshark -r packet2.pcap -q -z follow,tcp,ascii,2
 wireshark packet2.pcap &
 ```
 
-![tshark stream 0 and stream 2](screenshots/labC-08-packet2-tshark.jpeg)
+![tshark stream 0 and stream 2](images/labC-08-packet2-tshark.jpeg)
 
 *Figure C8 – Stream 0 is a short chat on port 4444 (`Hello`, `How are you?`, `Are you a robot?`). Stream 2 contains one line, a URL: `https://tinyurl.com/yr5zprz4`.*
 
-![packet2 in Wireshark](screenshots/labC-09-packet2-wireshark.jpeg)
+![packet2 in Wireshark](images/labC-09-packet2-wireshark.jpeg)
 
 *Figure C9 – `packet2.pcap` has 794 packets. It starts with ICMP pings and then continues with TCP traffic (packet 15 is the start of the port 4444 connection).*
 
 **Explanation:** Stream 0 (`172.24.20.31:59752` to `171.64.20.62:4444`) is only a short conversation, which reads like a hint that something automated is involved. Stream 2 (`172.24.20.31:42414` to `171.64.20.62:37697`) holds the interesting data. To see how that data was transferred, I looked at the FTP traffic.
 
-![FTP filter in Wireshark](screenshots/labC-11-packet2-ftp-filter.jpeg)
+![FTP filter in Wireshark](images/labC-11-packet2-ftp-filter.jpeg)
 
 *Figure C10 – Filter `ftp` (24 packets): `USER anonymous`, `230 Login OK`, `SIZE`, `PASV`, `RETR global_thermonuclear_war.gamerules.txt`, `226 Transfer complete`, `MDTM`, `QUIT`.*
 
-![FTP control stream](screenshots/labC-10-packet2-ftp-stream.jpeg)
+![FTP control stream](images/labC-10-packet2-ftp-stream.jpeg)
 
 *Figure C11 – Follow TCP Stream on stream 1 (`tcp.stream eq 1`) shows the whole FTP conversation in order.*
 
 **Explanation:** The client logged in with the **anonymous** account, which needs no password, and requested the file `global_thermonuclear_war.gamerules.txt`. The server said the file is **29 bytes** (`213 29`). Then the PASV reply `227 Entering Passive Mode (171,64,20,62,147,65)` told the client where to connect for the data. The port is calculated as 147 × 256 + 65 = **37697**, which is exactly the port of stream 2. This links the FTP commands to the stream that contains the URL. The URL `https://tinyurl.com/yr5zprz4` is 29 characters long, so the "file" is nothing more than that link. I opened the link in Firefox.
 
-![Club Tux document](screenshots/labC-12-club-tux-doc.jpeg)
+![Club Tux document](images/labC-12-club-tux-doc.jpeg)
 
 *Figure C12 – A Google Doc titled "Club Tux" containing 12 square, cross and circle symbols.*
 
 **Explanation:** The symbols are drawn on a tic-tac-toe style grid, and the title ("Club Tux") and the chat from stream 0 pointed me toward a grid cipher. I used the Tic-Tac-Toe cipher decoder on dCode, entered the 12 symbols in the same order and decrypted them.
 
-![dCode decoding](screenshots/labC-13-tictactoe-decode.jpeg)
+![dCode decoding](images/labC-13-tictactoe-decode.jpeg)
 
 *Figure C13 – dCode's Tic-Tac-Toe decoder returns `EXMACHINAAVA`.*
 
@@ -485,7 +488,7 @@ TTL (Time To Live) is a field in the IP header. The sender sets it, and every ro
 
 **Image 1 – TTL = 64**
 
-![TTL 64](screenshots/labC-14-ttl-64.png)
+![TTL 64](images/labC-14-ttl-64.png)
 
 *Figure C14 – `ping -c5 localhost` returns `ttl=64` on every reply.*
 
@@ -493,7 +496,7 @@ TTL (Time To Live) is a field in the IP header. The sender sets it, and every ro
 
 **Image 2 – TTL = 255**
 
-![TTL 255](screenshots/labC-15-ttl-255.png)
+![TTL 255](images/labC-15-ttl-255.png)
 
 *Figure C15 – Wireshark shows "Time to live: 255" in the IPv4 header of an ICMP packet from `10.1.4.100` to `10.1.4.4`.*
 
@@ -501,7 +504,7 @@ TTL (Time To Live) is a field in the IP header. The sender sets it, and every ro
 
 **Image 3 – TTL = 128**
 
-![TTL 128](screenshots/labC-16-ttl-128.png)
+![TTL 128](images/labC-16-ttl-128.png)
 
 *Figure C16 – Ping replies from `192.168.122.239` all show `ttl=128`.*
 
@@ -515,25 +518,25 @@ TTL (Time To Live) is a field in the IP header. The sender sets it, and every ro
 
 I imported the file into the Nessus Essentials app with **My Scans → Import**. The imported scan is called *My Basic Network Scan* and covers one host, `192.168.232.139`.
 
-![Nessus host overview](screenshots/labC-17-nessus-host-overview.png)
+![Nessus host overview](images/labC-17-nessus-host-overview.png)
 
 *Figure C17 – The imported scan: one host with 9 critical, 7 high, 30 medium, 6 low and 131 informational findings. The scan status is "Imported" and the severity base is CVSS v3.0.*
 
 **Explanation:** The bar next to the host shows how the findings are spread across severities. The question asks about the critical or high findings, so I moved to the Vulnerabilities tab (72 findings in total) and looked for the one named in the task.
 
-![Tomcat findings in Nessus](screenshots/labC-18-nessus-tomcat-group.png)
+![Tomcat findings in Nessus](images/labC-18-nessus-tomcat-group.png)
 
 *Figure C18 – The Vulnerabilities tab filtered for "Tomcat". Nessus groups the Apache Tomcat results into one entry labelled MIXED with a count of 3.*
 
 **Explanation:** Searching for "Ghostcat" directly returned nothing, because Nessus searches the group name and not the name of the findings inside it. Searching for "Tomcat" and opening the group showed three findings (High, Medium and Info). The High one, with a CVSS score of 9.8, is Ghostcat.
 
-![Ghostcat finding page](screenshots/labC-19-ghostcat-finding.png)
+![Ghostcat finding page](images/labC-19-ghostcat-finding.png)
 
 *Figure C19 – Plugin #134862, "Apache Tomcat AJP Connector Request Injection (Ghostcat)", severity High. The description says a remote, unauthenticated attacker can read web application files and, if file uploads are allowed, upload malicious JSP code and gain remote code execution.*
 
 **Explanation:** This page shows what the flaw is and how to fix it. The solution is to update the AJP configuration so it requires authorisation, or to upgrade Tomcat to 7.0.100, 8.5.51, 9.0.31 or later.
 
-![Ghostcat output and risk panel](screenshots/labC-20-ghostcat-output-risk.png)
+![Ghostcat output and risk panel](images/labC-20-ghostcat-output-risk.png)
 
 *Figure C20 – The output table shows `8009 / tcp / ajp13` on `192.168.232.139`. The right-hand panel shows CVSS v3.0 base score 9.8, CVSS v2.0 base score 7.5, Exploit Available: true, Exploited by Nessus: true, and the references CVE-2020-1938 and CVE-2020-1745.*
 
@@ -556,7 +559,7 @@ I imported the file into the Nessus Essentials app with **My Scans → Import**.
 
 ---
 
-## 5. Overall Findings and Conclusion
+## 5. Summary of Findings
 
 | Part | Main finding |
 |---|---|
@@ -568,10 +571,50 @@ I imported the file into the Nessus Essentials app with **My Scans → Import**.
 | Lab C Q4 | TTL 64 = Linux/Unix, 255 = network device, 128 = Windows, treated as a hint only |
 | Lab C Q5 | Ghostcat: port 8009/TCP (AJP13), CVSS v3 9.8, CVE-2020-1938, an exploit is available |
 
-**What I learned**
+---
 
-1. **The scan type controls what you learn.** A basic scan only says whether a port is open. Version detection and aggressive scans show the real software, but they are slower and leave more traces in the target's logs.
-2. **Never trust a single tool.** The silent SYN scan on my own VM would have looked like a closed port if I had not checked with `ss`, Nmap and the TCP scanner.
-3. **Hidden data often sits in normal-looking traffic.** Looking for what is different (here, one packet with a different length) found the flag faster than reading every packet.
-4. **Old and exposed services are the real problem.** Every weakness in this lab (FTP backdoor, old SSH and Apache, SMB on Windows 7, Tomcat's AJP port) comes from outdated or unnecessarily exposed software, and the fixes are the same: patch, close what is not needed, and encrypt and restrict what remains.
-5. **Scan only with permission.** All active scans were limited to my own VM and the practice host provided by the Nmap project.
+## 6. General Conclusion
+
+This lab took me through the scanning stage of a vulnerability assessment from three different angles, and the same lessons kept coming back.
+
+First, **the way I scan decides what I learn.** A basic Nmap scan only told me that port 8000 was open and guessed the service from the port number. Adding `-sV` revealed the real software and version, and `-A` added SSH host keys, an Apache version, an OS guess and a traceroute. Every extra piece of detail cost more time and left more traces in the target's logs, as the Python server log showed.
+
+Second, **one tool is never enough.** The Metasploit SYN scanner finished without any error but reported nothing when I scanned my own VM, while Nmap, the Metasploit TCP scanner and `ss` all agreed that the port was open. On the practice website the same SYN scanner worked and matched Nmap. Without a second opinion I could have written down a wrong "closed" result. A scan result is evidence, and it should be checked before it is trusted.
+
+Third, **dangerous data and weaknesses often hide in plain sight.** In Lab C the first flag was a single 70-byte packet among 98-byte pings, and the second flag was behind an anonymous FTP transfer that carried only a link. Finding them meant looking for what was different, not reading everything. In the Nmap interpretation and the Nessus analysis, the serious problems were all outdated or unnecessarily exposed services: vsftpd 2.3.4, an old SSH and Apache, SMB on Windows 7, and Tomcat's AJP port. For every one of them the fix is the same: patch, switch off what is not needed, and encrypt and restrict what remains.
+
+Finally, I learned to keep my claims honest. Several results in this lab are hints and not proof: TTL values, Nmap's OS guesses, and the "likely" reason the SYN scanner stayed silent on my own address. Saying clearly what I observed and what I only suspect is part of writing a useful security report. All active scanning was limited to my own VM and a host that allows practice scans.
+
+---
+
+## 7. Limitations
+
+- **Virtual lab environment.** Labs A and B were run in a Kali VM on VirtualBox behind NAT. The SYN scan of my own VM printed nothing, and I explained this as a likely packet-capture issue when scanning the machine's own address. I did not prove that cause. It was only supported by the SYN scan of `scanme.nmap.org`, which worked.
+- **Limited external scanning.** The only external target was `scanme.nmap.org`, which is authorised for practice, and I kept to small port ranges to keep the traffic light. The results describe that host on the days I scanned it. Port 21 was open on 4 December but not on 2 December, so the findings are a snapshot and not a permanent description.
+- **Scan options trade accuracy for speed.** To finish the ports 1–1000 scan I used `--max-retries 1` and `--host-timeout`. On a lossy or filtered network these settings could cause Nmap to miss an open port.
+- **Unreliable OS guesses.** Nmap's OS detection returned no exact match for `scanme.nmap.org` (it reported VirtualBox, Slirp and AT&T guesses). My VM sits behind NAT, so the traceroute and fingerprint do not show the real network path. TTL fingerprinting in Question 4 is also only a hint, since TTL drops at every hop and can be changed.
+- **Lab C was offline.** The packet captures, the Nmap result and the Nessus export were provided files. The Question 3 findings are interpreted from version banners and known CVEs and were not tested against a real host. Nothing was exploited.
+- **Nessus results were imported, not scanned.** I only analysed the imported scan (one host, authentication failed). I did not run my own Nessus scan, and I did not run the Ghostcat exploit. "Exploit available" in Nessus means an exploit exists, not that I verified it against the host.
+- **Flag decoding depends on outside tools.** The second flag required opening a Google Doc and using the dCode online decoder. The spaces in "EX MACHINA AVA" were added by me, because the decoder returns the letters without spaces.
+
+---
+
+## 8. References
+
+- Nmap Project. *Nmap Reference Guide.* https://nmap.org/book/man.html
+- Nmap Project. *Port Scanning Techniques.* https://nmap.org/book/man-port-scanning-techniques.html
+- Nmap Project. *OS Detection.* https://nmap.org/book/man-os-detection.html
+- Nmap Project. *scanme.nmap.org* (authorised practice target). http://scanme.nmap.org/
+- Rapid7. *Metasploit Documentation.* https://docs.metasploit.com/
+- Wireshark Foundation. *Wireshark Documentation.* https://www.wireshark.org/docs/
+- Wireshark Foundation. *tshark manual page.* https://www.wireshark.org/docs/man-pages/tshark.html
+- dCode. *Tic-Tac-Toe Cipher.* https://www.dcode.fr/tic-tac-toe-cipher
+- Tenable. *Nessus plugin 134862: Apache Tomcat AJP Connector Request Injection (Ghostcat).* https://www.tenable.com/plugins/nessus/134862
+- NIST NVD. *CVE-2020-1938 (Ghostcat).* https://nvd.nist.gov/vuln/detail/CVE-2020-1938
+- NIST NVD. *CVE-2017-0144 (EternalBlue).* https://nvd.nist.gov/vuln/detail/CVE-2017-0144
+- NIST NVD. *CVE-2011-2523 (vsftpd 2.3.4 backdoor).* https://nvd.nist.gov/vuln/detail/CVE-2011-2523
+- NIST NVD. *CVE-2011-3192 (Apache Range header denial of service).* https://nvd.nist.gov/vuln/detail/CVE-2011-3192
+- NIST NVD. *CVE-2015-5600 (OpenSSH keyboard-interactive).* https://nvd.nist.gov/vuln/detail/CVE-2015-5600
+- Microsoft. *Security Bulletin MS17-010.* https://learn.microsoft.com/en-us/security-updates/security-bulletins/2017/ms17-010
+- IETF. *RFC 791 – Internet Protocol (TTL field).* https://www.rfc-editor.org/rfc/rfc791
+- IETF. *RFC 959 – File Transfer Protocol.* https://www.rfc-editor.org/rfc/rfc959
